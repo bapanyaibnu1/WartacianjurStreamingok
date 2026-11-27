@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoJo Live Studio - Jurnalistik Lapangan (9:16)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'marquee': 'marquee 18s linear infinite',
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        marquee: {
+                            '0%': { transform: 'translateX(100%)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar untuk panel kontrol */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Rasio 9:16 Presisi untuk Preview Layar */
+        .aspect-reels {
+            aspect-ratio: 9 / 16;
+        }
+
+        /* Efek Teks Berjalan (Ticker) */
+        .ticker-wrap {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .ticker-move {
+            display: inline-block;
+            padding-left: 100%;
+            animation: ticker-scroll 15s linear infinite;
+        }
+        @keyframes ticker-scroll {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* Glassmorphism untuk overlay */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden selection:bg-red-500 selection:text-white">
+
+    <!-- Header / Top Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="bg-red-600 p-2 rounded-lg shadow-lg shadow-red-600/20">
+                <i data-lucide="radio" class="w-5 h-5 text-white animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base sm:text-lg tracking-tight flex items-center gap-2">
+                    MoJo Studio <span class="text-[10px] uppercase bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-700 font-mono">Reels 9:16</span>
+                </h1>
+                <p class="text-xs text-slate-400 hidden sm:block">Sistem Siaran Langsung Jurnalis Lapangan</p>
+            </div>
+        </div>
+
+        <!-- Status Indikator & Aksi Utama -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Indikator Sinyal & Baterai -->
+            <div class="hidden md:flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs font-mono text-slate-300">
+                <span class="flex items-center gap-1 text-emerald-400"><i data-lucide="wifi" class="w-3.5 h-3.5"></i> 5G 48Mbps</span>
+                <span class="text-slate-600">|</span>
+                <span id="clockDisplay">00:00:00 WIB</span>
+            </div>
+
+            <!-- Tombol Rekam Lokal (Backup) -->
+            <button id="btnRecord" onclick="toggleRecord()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-700 transition">
+                <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                <span id="recText">Rekam Backup</span>
+            </button>
+
+            <!-- Tombol GO LIVE -->
+            <button id="btnGoLive" onclick="toggleLive()" class="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-bold shadow-lg shadow-red-600/30 transition transform active:scale-95">
+                <i data-lucide="cast" class="w-4 h-4"></i>
+                <span id="liveBtnText">MULAI SIARAN</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- KOLOM KIRI / ATAS: PREVIEW LAYAR POTRET 9:16 (5 Kolom di Desktop, normal flow di Mobile agar tidak menutupi menu) -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-center relative lg:sticky lg:top-20 z-10 w-full">
+            
+            <!-- Frame Smartphone / Output Monitor -->
+            <div class="relative w-full max-w-[280px] sm:max-w-[330px] lg:max-w-[360px] aspect-reels bg-black rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-800 ring-1 ring-slate-700/50 flex flex-col justify-between select-none" id="broadcastMonitor">
+                
+                <!-- 1. LAYER KAMERA UTAMA (JURNALIS) -->
+                <div class="absolute inset-0 w-full h-full bg-slate-900 flex items-center justify-center overflow-hidden">
+                    <video id="cameraFeed" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    
+                    <!-- Fallback jika kamera tidak diizinkan/tidak ada -->
+                    <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-slate-400 p-6 text-center">
+                        <i data-lucide="camera-off" class="w-12 h-12 mb-3 text-slate-600"></i>
+                        <p class="text-sm font-semibold text-slate-300">Kamera Belum Aktif</p>
+                        <p class="text-xs mt-1 mb-4">Izinkan akses kamera & mikrofon untuk mulai meliput dari lapangan.</p>
+                        <button onclick="initCamera()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                            Aktifkan Kamera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. LAYER NARASUMBER (SPLIT / PIP - Muncul jika narasumber join) -->
+                <div id="guestContainer" class="hidden absolute top-16 right-3 w-28 h-40 bg-slate-800 rounded-xl overflow-hidden border-2 border-white/80 shadow-xl z-20 transition-all duration-300">
+                    <!-- Video / Simulasi Video Narasumber -->
+                    <video id="guestVideoFeed" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+                    <img id="guestAvatarImg" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80" alt="Narasumber" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                    <div class="absolute top-1.5 left-1.5 bg-emerald-500 w-2 h-2 rounded-full animate-ping"></div>
+                    <div class="absolute bottom-1.5 left-1.5 right-1.5">
+                        <p id="guestBadgeName" class="text-[10px] font-bold text-white leading-tight truncate">Narasumber</p>
+                        <p class="text-[8px] text-emerald-300 font-mono">VIA WA LIVE</p>
+                    </div>
+                    <button onclick="removeGuest()" class="absolute top-1 right-1 bg-black/60 text-white rounded-full p-0.5 hover:bg-red-600">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+
+                <!-- 3. LAYER TELEPROMPTER OVERLAY (Transparan di atas kamera) -->
+                <div id="teleprompterOverlay" class="hidden absolute inset-x-4 top-24 bottom-36 glass-panel rounded-xl p-4 border border-white/10 z-20 overflow-y-auto">
+                    <div class="flex justify-between items-center mb-2 pb-1 border-b border-white/10">
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                            <i data-lucide="file-text" class="w-3 h-3"></i> Naskah Liputan
+                        </span>
+                        <button onclick="togglePrompterOverlay()" class="text-slate-400 hover:text-white">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p id="prompterLiveText" class="text-white/95 font-medium text-lg leading-relaxed">
+                        Selamat sore pemirsa, saat ini saya sedang berada langsung di lokasi kejadian...
+                    </p>
+                </div>
+
+                <!-- 4. LAYER GRAFIS SIARAN (TOP BAR: LIVE BADGE, LOKASI & LOGO BRAND) -->
+                <div class="relative z-10 p-3.5 flex items-start justify-between bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+                    <!-- Kiri: Status LIVE & Lokasi -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <span id="onAirBadge" class="bg-slate-700 text-slate-200 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1 shadow">
+                                <span id="onAirDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> STANDBY
+                            </span>
+                            <span id="liveTimer" class="bg-black/60 backdrop-blur-sm text-white font-mono text-[10px] px-2 py-0.5 rounded border border-white/10">
+                                00:00
+                            </span>
+                        </div>
+                        
+                        <!-- Tag Lokasi (Geotag) -->
+                        <div id="locationOverlay" class="flex items-center gap-1 bg-black/50 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded-md border border-white/10 w-fit max-w-[180px]">
+                            <i data-lucide="map-pin" class="w-3 h-3 text-red-500 shrink-0"></i>
+                            <span id="displayLocation" class="truncate font-medium">Cianjur, Jawa Barat</span>
+                        </div>
+                    </div>
+
+                    <!-- Kanan: Logo Brand / Media -->
+                    <div class="flex flex-col items-end">
+                        <div id="logoContainer" class="bg-white/10 backdrop-blur-md border border-white/20 rounded-lg p-1.5 shadow-lg max-w-[90px] max-h-[45px] flex items-center justify-center overflow-hidden">
+                            <img id="brandLogoPreview" src="https://placehold.co/160x60/dc2626/ffffff?text=MEDIA+TV" alt="Brand Logo" class="max-h-8 w-auto object-contain">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. LAYER GRAFIS BAWAH (LOWER THIRD & TICKER / TEAKER) -->
+                <div class="relative z-10 mt-auto flex flex-col">
+                    
+                    <!-- Lower Third (Nama Jurnalis & Headline Berita) -->
+                    <div id="lowerThirdBox" class="mx-3 mb-2 transition-all duration-300 transform translate-y-0">
+                        <div class="bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-t-md w-fit shadow">
+                            <span id="displayBreakingTag">LAPORAN LANGSUNG</span>
+                        </div>
+                        <div class="bg-slate-900/95 backdrop-blur-md border-l-4 border-red-600 p-2.5 rounded-r-lg rounded-bl-lg shadow-xl">
+                            <h2 id="displayHeadline" class="text-white font-bold text-sm leading-snug line-clamp-2">
+                                Pantauan Terkini Arus Lalu Lintas dan Kondisi Cuaca di Lapangan
+                            </h2>
+                            <p id="displayReporter" class="text-slate-300 text-[11px] font-medium mt-0.5 flex items-center gap-1">
+                                <i data-lucide="mic" class="w-3 h-3 text-red-400"></i> <span>Laporan: Andi Pratama (Jurnalis)</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- News Ticker / Teaker (Teks Berjalan di Bawah) -->
+                    <div id="tickerContainer" class="bg-amber-500 text-slate-950 font-bold text-xs py-1.5 flex items-center border-t border-amber-400 shadow-lg">
+                        <div class="bg-slate-950 text-amber-400 text-[10px] font-extrabold px-2.5 py-0.5 uppercase tracking-wider shrink-0 z-10 ml-1 rounded">
+                            INFO TERKINI
+                        </div>
+                        <div class="ticker-wrap flex-1 overflow-hidden ml-2">
+                            <div id="displayTickerText" class="ticker-move font-semibold tracking-wide">
+                                +++ BREAKING NEWS: Tim liputan lapangan melaporkan situasi terkini secara langsung. Pantau terus pembaruan berita akurat dan terpercaya hanya di kanal resmi kami. +++
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Kontrol Cepat Kamera di Bawah Frame -->
+            <div class="flex items-center justify-center gap-3 mt-4 bg-slate-900 p-2 rounded-2xl border border-slate-800 shadow-lg">
+                <button onclick="switchCamera()" title="Ganti Kamera Depan/Belakang" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-400"></i> Putar Kamera
+                </button>
+                <button id="btnMute" onclick="toggleMic()" title="Mute/Unmute Mikrofon" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <i id="micIcon" data-lucide="mic" class="w-4 h-4 text-emerald-400"></i> <span id="micLabel">Mic Aktif</span>
+                </button>
+                <button onclick="togglePrompterOverlay()" title="Tampilkan Naskah di Layar" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400"></i> Prompter
+                </button>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN / BAWAH: PANEL KONTROL PRODUKSI SIARAN (7 Kolom di Desktop) -->
+        <div class="lg:col-span-7 flex flex-col gap-5 relative z-20 w-full pb-12">
+            
+            <!-- Navigasi Tab Kontrol -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                <button onclick="switchTab('grafis')" id="tab-grafis" class="tab-btn bg-blue-600 text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Grafis & Ticker
+                </button>
+                <button onclick="switchTab('narasumber')" id="tab-narasumber" class="tab-btn text-slate-400 hover:text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="users" class="w-4 h-4"></i> Undang WA Web
+                </button>
+                <button onclick="switchTab('prompter')" id="tab-prompter" class="tab-btn text-slate-400 hover:text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Teleprompter
+                </button>
+                <button onclick="switchTab('stream')" id="tab-stream" class="tab-btn text-slate-400 hover:text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Tujuan Reels
+                </button>
+            </div>
+
+            <!-- PANEL 1: GRAFIS, LOGO BRAND & TICKER (TEAKER) -->
+            <div id="panel-grafis" class="panel-content flex flex-col gap-4">
+                
+                <!-- Card Upload Logo Brand -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="image" class="w-4 h-4 text-blue-400"></i> Logo Brand / Media TV
+                        </h3>
+                        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                            <input type="checkbox" id="toggleLogoCheck" checked onchange="toggleElement('logoContainer', this.checked)" class="rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-0">
+                            Tampilkan di Layar
+                        </label>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <label class="w-full sm:w-auto flex-1 border-2 border-dashed border-slate-700 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-950/50 group">
+                            <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400 group-hover:text-blue-400 mx-auto mb-1"></i>
+                            <p class="text-xs font-semibold text-slate-200">Klik untuk Upload Logo (PNG/JPG)</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Disarankan PNG transparan rasio horizontal/persegi</p>
+                        </label>
+                        <button onclick="resetLogo()" class="text-xs text-slate-400 hover:text-white px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+                            Reset Default
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card Ticker / Teaker Berita Berjalan -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="type" class="w-4 h-4 text-amber-400"></i> Ticker / Teaker Berita Berjalan
+                        </h3>
+                        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                            <input type="checkbox" id="toggleTickerCheck" checked onchange="toggleElement('tickerContainer', this.checked)" class="rounded bg-slate-800 border-slate-700 text-amber-500 focus:ring-0">
+                            Aktifkan Ticker
+                        </label>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Isi Teks Ticker (Otomatis berjalan di bawah layar)</label>
+                            <textarea id="inputTickerText" rows="2" oninput="updateGraphics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-amber-500 focus:outline-none">+++ BREAKING NEWS: Tim liputan lapangan melaporkan situasi terkini secara langsung. Pantau terus pembaruan berita akurat dan terpercaya hanya di kanal resmi kami. +++</textarea>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="setQuickTicker('URGENT: Waspada cuaca ekstrem dan hujan lebat disertai angin kencang di wilayah Jawa Barat sore ini.')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700">
+                                + Template Cuaca
+                            </button>
+                            <button onclick="setQuickTicker('INFO LALU LINTAS: Terjadi kepadatan kendaraan di jalur utama menuju pusat kota, pengendara diimbau mencari jalur alternatif.')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700">
+                                + Template Lalin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Lower Third (Headline, Nama Jurnalis & Lokasi GPS) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="credit-card" class="w-4 h-4 text-red-400"></i> Lower Third & Lokasi Liputan
+                        </h3>
+                        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                            <input type="checkbox" checked onchange="toggleElement('lowerThirdBox', this.checked)" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-0">
+                            Tampilkan Lower Third
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Label Kategori</label>
+                            <input type="text" id="inputBreakingTag" value="LAPORAN LANGSUNG" oninput="updateGraphics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Nama Jurnalis / Reporter</label>
+                            <input type="text" id="inputReporter" value="Laporan: Andi Pratama (Jurnalis)" oninput="updateGraphics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="text-xs text-slate-400 block mb-1">Judul Utama Berita (Headline)</label>
+                            <input type="text" id="inputHeadline" value="Pantauan Terkini Arus Lalu Lintas dan Kondisi Cuaca di Lapangan" oninput="updateGraphics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="text-xs text-slate-400 block mb-1">Lokasi Liputan (Geotag)</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="inputLocation" value="Cianjur, Jawa Barat" oninput="updateGraphics()" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+                                <button onclick="detectGPSLocation()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium border border-slate-700 flex items-center gap-1.5 shrink-0">
+                                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-red-400"></i> Deteksi GPS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: UNDANG NARASUMBER LEWAT WHATSAPP WEB -->
+            <div id="panel-narasumber" class="panel-content hidden flex-col gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-start gap-3 mb-4">
+                        <div class="bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-xl text-emerald-400">
+                            <i data-lucide="message-circle" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base text-white">Undang Narasumber via WhatsApp Web</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Kirim tautan ruang wawancara langsung ke WhatsApp narasumber agar video mereka masuk ke layar Reels (Picture-in-Picture).</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-400 block mb-1">Nama & Jabatan Narasumber</label>
+                                <input type="text" id="guestNameInput" placeholder="Contoh: Dr. Budi Santoso (Pakar)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-400 block mb-1">Nomor WhatsApp Narasumber</label>
+                                <input type="tel" id="guestPhoneInput" placeholder="Contoh: 081234567890" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Link Ruang Tamu Otomatis -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                            <div class="overflow-hidden">
+                                <p class="text-[10px] text-slate-500 uppercase font-mono">Tautan Ruang Wawancara Langsung</p>
+                                <p id="inviteLinkText" class="text-xs text-blue-400 font-mono truncate">Memuat tautan...</p>
+                            </div>
+                            <button onclick="copyInviteLink()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 flex items-center gap-1">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                            </button>
+                        </div>
+
+                        <!-- Tombol Aksi WA Web, WA App & Simulasi -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <button onclick="inviteViaWhatsApp('web')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition">
+                                <i data-lucide="monitor" class="w-4 h-4"></i> Kirim via WhatsApp Web
+                            </button>
+                            <button onclick="inviteViaWhatsApp('app')" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-600/20 transition">
+                                <i data-lucide="smartphone" class="w-4 h-4"></i> Kirim via Aplikasi WA (HP)
+                            </button>
+                            <button onclick="openGuestRoomPreview()" class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+                                <i data-lucide="video" class="w-4 h-4"></i> Buka Ruang Narasumber (Live)
+                            </button>
+                            <button onclick="simulateGuestJoin()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 px-4 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-2 transition">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-amber-400"></i> Simulasi Narasumber Masuk
+                            </button>
+                        </div>
+
+                        <!-- Preview Pesan WA yang Akan Dikirim -->
+                        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[10px] font-mono uppercase text-slate-400">Pratinjau Pesan Undangan WhatsApp</span>
+                                <button onclick="copyFullWhatsAppMessage()" class="text-[11px] text-emerald-400 hover:underline flex items-center gap-1">
+                                    <i data-lucide="clipboard-check" class="w-3 h-3"></i> Salin Teks Lengkap
+                                </button>
+                            </div>
+                            <p id="waMessagePreview" class="text-[11px] text-slate-300 whitespace-pre-line font-sans bg-slate-900 p-2.5 rounded-lg border border-slate-800"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: TELEPROMPTER & CATATAN LAPANGAN -->
+            <div id="panel-prompter" class="panel-content hidden flex-col gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400"></i> Naskah Teleprompter Jurnalis
+                        </h3>
+                        <button onclick="togglePrompterOverlay()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                            Tampilkan / Sembunyikan di Layar
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-3">Tulis poin-poin wawancara atau naskah laporan Anda di sini. Naskah akan muncul transparan di layar kamera agar mata Anda tetap menatap lensa.</p>
+                    <textarea id="prompterInput" rows="6" oninput="syncPrompter()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-white leading-relaxed focus:border-amber-500 focus:outline-none">Selamat sore pemirsa, saat ini saya sedang berada langsung di lokasi kejadian. 
+
+Poin Liputan:
+1. Kronologi kejadian berdasarkan keterangan saksi mata di lapangan.
+2. Upaya penanganan dari petugas gabungan yang sudah tiba sejak pukul 15.00 WIB.
+3. Imbauan bagi masyarakat yang hendak melintas di kawasan ini.
+
+Kembali ke studio.</textarea>
+                </div>
+            </div>
+
+            <!-- PANEL 4: PENGATURAN TUJUAN STREAMING REELS -->
+            <div id="panel-stream" class="panel-content hidden flex-col gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                    <h3 class="font-bold text-sm text-white mb-1 flex items-center gap-2">
+                        <i data-lucide="share-2" class="w-4 h-4 text-purple-400"></i> Multi-Platform Vertical Streaming (RTMP)
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">Pilih platform media sosial vertikal (9:16) untuk menyiarkan liputan secara bersamaan.</p>
+
+                    <div class="space-y-3">
+                        <!-- Instagram Reels / Live -->
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white font-bold text-xs">IG</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Instagram Live / Reels</p>
+                                    <p class="text-[11px] text-slate-500">1080x1920 • 30fps • 4500 kbps</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-blue-600">
+                        </div>
+
+                        <!-- TikTok Live -->
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-white font-bold text-xs">TT</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">TikTok Live Studio</p>
+                                    <p class="text-[11px] text-slate-500">1080x1920 • 30fps • 4000 kbps</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-blue-600">
+                        </div>
+
+                        <!-- YouTube Shorts Live -->
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white font-bold text-xs">YT</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">YouTube Shorts Live</p>
+                                    <p class="text-[11px] text-slate-500">1080x1920 • 60fps • 6000 kbps</p>
+                                </div>
+                            </div>
+                            <input type="checkbox" class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-blue-600">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <script>
+        // Inisialisasi Ikon Lucide
+        lucide.createIcons();
+
+        // State Aplikasi
+        let currentStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isLive = false;
+        let isRecording = false;
+        let isMicMuted = false;
+        let useFrontCamera = true;
+        let liveSeconds = 0;
+        let liveTimerInterval = null;
+
+        // 1. JAM REALTIME WIB
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            document.getElementById('clockDisplay').textContent = `${timeStr} WIB`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 2. SISTEM NOTIFIKASI TOAST (Pengganti alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-white',
+                success: 'bg-emerald-900/95 border-emerald-700 text-emerald-100',
+                warning: 'bg-amber-900/95 border-amber-700 text-amber-100',
+                error: 'bg-red-900/95 border-red-700 text-red-100'
+            };
+
+            toast.className = `${colors[type]} border px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // 3. KONTROL KAMERA & MIKROFON
+        async function initCamera() {
+            const videoEl = document.getElementById('cameraFeed');
+            const fallbackEl = document.getElementById('cameraFallback');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Browser tidak mendukung akses kamera langsung.', 'error');
+                return;
+            }
+
+            try {
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                }
+
+                const constraints = {
+                    video: {
+                        facingMode: useFrontCamera ? 'user' : 'environment',
+                        width: { ideal: 1080 },
+                        height: { ideal: 1920 }
+                    },
+                    audio: true
+                };
+
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoEl.srcObject = currentStream;
+                videoEl.style.transform = useFrontCamera ? 'scaleX(-1)' : 'scaleX(1)';
+                fallbackEl.classList.add('hidden');
+
+                // Pertahankan status mute mikrofon jika sebelumnya dimute
+                currentStream.getAudioTracks().forEach(track => {
+                    track.enabled = !isMicMuted;
+                });
+
+                showToast(`Kamera ${useFrontCamera ? 'Depan' : 'Belakang'} aktif.`, 'success');
+            } catch (err) {
+                console.warn('Kamera gagal diakses:', err);
+                fallbackEl.classList.remove('hidden');
+                showToast('Izin kamera ditolak atau kamera tidak ditemukan.', 'warning');
+            }
+        }
+
+        function switchCamera() {
+            useFrontCamera = !useFrontCamera;
+            initCamera();
+        }
+
+        function toggleMic() {
+            isMicMuted = !isMicMuted;
+            const micIcon = document.getElementById('micIcon');
+            const micLabel = document.getElementById('micLabel');
+
+            if (currentStream) {
+                currentStream.getAudioTracks().forEach(track => {
+                    track.enabled = !isMicMuted;
+                });
+            }
+
+            if (isMicMuted) {
+                micIcon.setAttribute('data-lucide', 'mic-off');
+                micIcon.classList.replace('text-emerald-400', 'text-red-400');
+                micLabel.textContent = 'Mic Mute';
+                showToast('Mikrofon dimatikan (Mute).', 'warning');
+            } else {
+                micIcon.setAttribute('data-lucide', 'mic');
+                micIcon.classList.replace('text-red-400', 'text-emerald-400');
+                micLabel.textContent = 'Mic Aktif';
+                showToast('Mikrofon aktif kembali.', 'success');
+            }
+            lucide.createIcons();
+        }
+
+        // 4. UPLOAD & RESET LOGO BRAND
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('brandLogoPreview').src = e.target.result;
+                document.getElementById('logoContainer').classList.remove('hidden');
+                document.getElementById('toggleLogoCheck').checked = true;
+                showToast('Logo brand berhasil dipasang ke layar!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogo() {
+            document.getElementById('brandLogoPreview').src = 'https://placehold.co/160x60/dc2626/ffffff?text=MEDIA+TV';
+            document.getElementById('logoUploadInput').value = '';
+            showToast('Logo dikembalikan ke default.', 'info');
+        }
+
+        // 5. KONTROL GRAFIS, TICKER & LOWER THIRD
+        function toggleElement(elementId, isVisible) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            if (isVisible) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function updateGraphics() {
+            const breakingTag = document.getElementById('inputBreakingTag').value;
+            const reporter = document.getElementById('inputReporter').value;
+            const headline = document.getElementById('inputHeadline').value;
+            const location = document.getElementById('inputLocation').value;
+            const tickerText = document.getElementById('inputTickerText').value;
+
+            document.getElementById('displayBreakingTag').textContent = breakingTag || 'LAPORAN LANGSUNG';
+            document.querySelector('#displayReporter span').textContent = reporter || 'Laporan Lapangan';
+            document.getElementById('displayHeadline').textContent = headline || 'Berita Terkini';
+            document.getElementById('displayLocation').textContent = location || 'Lokasi Lapangan';
+            document.getElementById('displayTickerText').textContent = tickerText;
+        }
+
+        function setQuickTicker(text) {
+            document.getElementById('inputTickerText').value = `+++ ${text} +++`;
+            updateGraphics();
+            showToast('Template ticker diterapkan.', 'info');
+        }
+
+        // 6. DETEKSI LOKASI GPS LAPANGAN
+        function detectGPSLocation() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung geolokasi GPS.', 'error');
+                return;
+            }
+
+            showToast('Mendeteksi koordinat GPS lapangan...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    try {
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+                        const data = await res.json();
+                        const city = data.address.city || data.address.town || data.address.county || data.address.state || 'Lokasi Terdeteksi';
+                        const state = data.address.state || '';
+                        const formattedLoc = state && city !== state ? `${city}, ${state}` : city;
+                        
+                        document.getElementById('inputLocation').value = formattedLoc;
+                        updateGraphics();
+                        showToast(`Lokasi GPS diperbarui: ${formattedLoc}`, 'success');
+                    } catch (e) {
+                        const coordsText = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                        document.getElementById('inputLocation').value = coordsText;
+                        updateGraphics();
+                        showToast('Koordinat GPS dipasang.', 'success');
+                    }
+                },
+                () => {
+                    showToast('Gagal mendapatkan izin lokasi GPS.', 'warning');
+                }
+            );
+        }
+
+        // 7. UNDANG NARASUMBER LEWAT WHATSAPP WEB & RUANG TAMU REAL-TIME
+        const roomChannel = new BroadcastChannel('mojo_guest_room_channel');
+        const roomId = 'ROOM-' + Math.floor(1000 + Math.random() * 9000);
+
+        function getRoomUrl() {
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            // Jika dijalankan di dalam sandbox/blob/about:srcdoc, gunakan URL yang valid untuk pesan
+            if (baseUrl.startsWith('http')) {
+                return `${baseUrl}?guest=1&room=${roomId}`;
+            }
+            return `https://mojo-live.studio/wawancara/${roomId}`;
+        }
+
+        function buildWhatsAppMessage() {
+            const guestName = document.getElementById('guestNameInput').value.trim() || 'Bapak/Ibu Narasumber';
+            const headline = document.getElementById('inputHeadline').value.trim() || 'Liputan Berita Langsung';
+            const roomLink = getRoomUrl();
+            return `Halo *${guestName}*,\n\nKami dari tim redaksi mengundang Anda untuk bergabung dalam wawancara siaran langsung (Live Reels) dengan topik:\n_"${headline}"_\n\nSilakan klik tautan ruang wawancara berikut untuk masuk ke layar siaran:\n${roomLink}\n\nTerima kasih.`;
+        }
+
+        function refreshInviteUI() {
+            const linkEl = document.getElementById('inviteLinkText');
+            const previewEl = document.getElementById('waMessagePreview');
+            if (linkEl) linkEl.textContent = getRoomUrl();
+            if (previewEl) previewEl.textContent = buildWhatsAppMessage();
+        }
+
+        function inviteViaWhatsApp(mode = 'web') {
+            let phone = document.getElementById('guestPhoneInput').value.trim();
+
+            // Format nomor telepon Indonesia (08xx -> 628xx)
+            phone = phone.replace(/[^0-9]/g, '');
+            if (phone.startsWith('0')) {
+                phone = '62' + phone.slice(1);
+            }
+
+            if (!phone) {
+                showToast('Masukkan nomor WhatsApp narasumber terlebih dahulu (contoh: 08123456789).', 'warning');
+                document.getElementById('guestPhoneInput').focus();
+                return;
+            }
+
+            const encodedMsg = encodeURIComponent(buildWhatsAppMessage());
+            
+            // Gunakan web.whatsapp.com untuk desktop, atau api.whatsapp.com / wa.me untuk mobile/universal
+            const targetUrl = mode === 'web'
+                ? `https://web.whatsapp.com/send?phone=${phone}&text=${encodedMsg}`
+                : `https://api.whatsapp.com/send?phone=${phone}&text=${encodedMsg}`;
+
+            // Membuka melalui anchor click agar tidak diblokir popup blocker iFrame
+            const link = document.createElement('a');
+            link.href = targetUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast(`Membuka ${mode === 'web' ? 'WhatsApp Web' : 'Aplikasi WhatsApp'} untuk nomor +${phone}...`, 'success');
+        }
+
+        function copyInviteLink() {
+            const linkText = getRoomUrl();
+            copyToClipboardHelper(linkText, 'Tautan ruang narasumber disalin!');
+        }
+
+        function copyFullWhatsAppMessage() {
+            copyToClipboardHelper(buildWhatsAppMessage(), 'Teks undangan WhatsApp lengkap disalin!');
+        }
+
+        function copyToClipboardHelper(text, successMsg) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(successMsg, 'success');
+        }
+
+        // Membuka Tab Ruang Narasumber Mandiri (Narasumber bisa menyalakan kamera asli & masuk ke layar studio)
+        function openGuestRoomPreview() {
+            const guestName = document.getElementById('guestNameInput').value.trim() || 'Narasumber Tamu';
+            const guestHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruang Wawancara Narasumber - MoJo Live</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center justify-center p-4 font-sans">
+    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center">
+        <span class="inline-block bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full mb-3">RUANG WAWANCARA LANGSUNG</span>
+        <h1 class="text-xl font-bold mb-1">Halo, ${guestName}</h1>
+        <p class="text-xs text-slate-400 mb-4">Anda diundang bergabung ke siaran langsung berita. Aktifkan kamera Anda di bawah ini.</p>
+        
+        <div class="relative aspect-[9/16] max-h-80 mx-auto bg-black rounded-2xl overflow-hidden border-2 border-slate-700 mb-4">
+            <video id="localGuestCam" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <button id="btnJoinStudio" onclick="joinBroadcast()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition">
+                Gabung ke Layar Siaran Sekarang
+            </button>
+            <button onclick="leaveBroadcast()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-2.5 rounded-xl text-xs transition">
+                Keluar dari Siaran
+            </button>
+        </div>
+        <p id="statusText" class="text-xs text-slate-400 mt-3">Kamera siap...</p>
+    </div>
+    <script>
+        const channel = new BroadcastChannel('mojo_guest_room_channel');
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+            .then(stream => { document.getElementById('localGuestCam').srcObject = stream; })
+            .catch(() => { document.getElementById('statusText').textContent = 'Kamera tidak tersedia, mode simulasi aktif.'; });
+
+        function joinBroadcast() {
+            channel.postMessage({ type: 'GUEST_JOINED', name: '${guestName.replace(/'/g, "\\'")}' });
+            document.getElementById('statusText').textContent = 'TERHUBUNG KE LAYAR REPORTER!';
+            document.getElementById('statusText').className = 'text-xs text-emerald-400 font-bold mt-3';
+        }
+        function leaveBroadcast() {
+            channel.postMessage({ type: 'GUEST_LEFT' });
+            window.close();
+        }
+    <\/script>
+</body>
+</html>`;
+            const blob = new Blob([guestHtml], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            showToast('Tab Ruang Narasumber dibuka. Klik "Gabung ke Layar Siaran" di tab tersebut.', 'info');
+        }
+
+        // Mendengarkan sinyal dari tab narasumber
+        roomChannel.onmessage = (event) => {
+            if (event.data.type === 'GUEST_JOINED') {
+                activateGuestOnScreen(event.data.name, true);
+            } else if (event.data.type === 'GUEST_LEFT') {
+                removeGuest();
+            }
+        };
+
+        async function activateGuestOnScreen(guestName, useLiveCam = false) {
+            document.getElementById('guestBadgeName').textContent = guestName;
+            document.getElementById('guestContainer').classList.remove('hidden');
+            
+            const guestVideo = document.getElementById('guestVideoFeed');
+            const guestImg = document.getElementById('guestAvatarImg');
+
+            if (useLiveCam && navigator.mediaDevices) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    guestVideo.srcObject = stream;
+                    guestVideo.classList.remove('hidden');
+                    guestImg.classList.add('hidden');
+                } catch (e) {
+                    guestVideo.classList.add('hidden');
+                    guestImg.classList.remove('hidden');
+                }
+            } else {
+                guestVideo.classList.add('hidden');
+                guestImg.classList.remove('hidden');
+            }
+            showToast(`${guestName} bergabung ke layar siaran (PiP)!`, 'success');
+        }
+
+        function simulateGuestJoin() {
+            const guestName = document.getElementById('guestNameInput').value.trim() || 'Dr. Budi Santoso';
+            activateGuestOnScreen(guestName, false);
+        }
+
+        function removeGuest() {
+            const guestVideo = document.getElementById('guestVideoFeed');
+            if (guestVideo.srcObject) {
+                guestVideo.srcObject.getTracks().forEach(t => t.stop());
+                guestVideo.srcObject = null;
+            }
+            document.getElementById('guestContainer').classList.add('hidden');
+            showToast('Narasumber dikeluarkan dari layar.', 'info');
+        }
+
+        // 8. TELEPROMPTER
+        function togglePrompterOverlay() {
+            const overlay = document.getElementById('teleprompterOverlay');
+            overlay.classList.toggle('hidden');
+        }
+
+        function syncPrompter() {
+            const text = document.getElementById('prompterInput').value;
+            document.getElementById('prompterLiveText').innerText = text;
+        }
+
+        // 9. KONTROL GO LIVE & REKAM BACKUP LOKAL
+        function toggleLive() {
+            isLive = !isLive;
+            const btn = document.getElementById('btnGoLive');
+            const btnText = document.getElementById('liveBtnText');
+            const badge = document.getElementById('onAirBadge');
+            const dot = document.getElementById('onAirDot');
+
+            if (isLive) {
+                btn.classList.replace('bg-red-600', 'bg-slate-800');
+                btn.classList.replace('hover:bg-red-700', 'hover:bg-slate-700');
+                btnText.textContent = 'AKHIRI SIARAN';
+                
+                badge.classList.replace('bg-slate-700', 'bg-red-600');
+                badge.classList.add('text-white');
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> LIVE`;
+
+                liveSeconds = 0;
+                liveTimerInterval = setInterval(() => {
+                    liveSeconds++;
+                    const mins = String(Math.floor(liveSeconds / 60)).padStart(2, '0');
+                    const secs = String(liveSeconds % 60).padStart(2, '0');
+                    document.getElementById('liveTimer').textContent = `${mins}:${secs}`;
+                }, 1000);
+
+                showToast('SIARAN LANGSUNG DIMULAI! Streaming ke Reels...', 'success');
+            } else {
+                btn.classList.replace('bg-slate-800', 'bg-red-600');
+                btn.classList.replace('hover:bg-slate-700', 'hover:bg-red-700');
+                btnText.textContent = 'MULAI SIARAN';
+
+                badge.classList.replace('bg-red-600', 'bg-slate-700');
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> STANDBY`;
+
+                clearInterval(liveTimerInterval);
+                showToast('Siaran langsung dihentikan.', 'warning');
+            }
+        }
+
+        function toggleRecord() {
+            if (!currentStream) {
+                showToast('Aktifkan kamera terlebih dahulu untuk merekam backup.', 'warning');
+                return;
+            }
+
+            const recDot = document.getElementById('recDot');
+            const recText = document.getElementById('recText');
+
+            if (!isRecording) {
+                recordedChunks = [];
+                try {
+                    mediaRecorder = new MediaRecorder(currentStream);
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) recordedChunks.push(e.data);
+                    };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `MoJo-Liputan-${new Date().getTime()}.webm`;
+                        a.click();
+                        showToast('File rekaman backup berhasil diunduh!', 'success');
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recDot.classList.replace('bg-slate-400', 'bg-red-500');
+                    recDot.classList.add('animate-ping');
+                    recText.textContent = 'Stop & Simpan';
+                    showToast('Merekam video cadangan lokal...', 'info');
+                } catch (e) {
+                    showToast('Browser tidak mendukung perekaman langsung.', 'error');
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                recDot.classList.replace('bg-red-500', 'bg-slate-400');
+                recDot.classList.remove('animate-ping');
+                recText.textContent = 'Rekam Backup';
+            }
+        }
+
+        // 10. NAVIGASI TAB PANEL KONTROL
+        function switchTab(tabName) {
+            document.querySelectorAll('.panel-content').forEach(p => {
+                p.classList.add('hidden');
+                p.classList.remove('flex');
+            });
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('bg-blue-600', 'text-white');
+                b.classList.add('text-slate-400');
+            });
+
+            const activePanel = document.getElementById(`panel-${tabName}`);
+            activePanel.classList.remove('hidden');
+            activePanel.classList.add('flex');
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-blue-600', 'text-white');
+            activeBtn.classList.remove('text-slate-400');
+        }
+
+        // Otomatis coba aktifkan kamera saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            initCamera();
+            refreshInviteUI();
+            document.getElementById('guestNameInput').addEventListener('input', refreshInviteUI);
+            document.getElementById('inputHeadline').addEventListener('input', refreshInviteUI);
+        });
+    </script>
+</body>
+</html>
